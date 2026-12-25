@@ -46,6 +46,11 @@ struct WelcomeView: View {
                         subtitle: "Keep your screen lit for presentations, or let your display dim while background tasks keep running."
                     )
                     row(
+                        icon: "cursorarrow.motionlines",
+                        title: "Built-in Smart Mouse Jiggler",
+                        subtitle: "Optionally send subtle 1px or Zen Pulse cursor nudges every 15s–5m only while you're idle — never fights your mouse."
+                    )
+                    row(
                         icon: "battery.25percent",
                         title: "Smart Battery Guard",
                         subtitle: "Automatically releases the sleep lock if your MacBook battery drops to 20% (configurable) — powered by native IOKit."
@@ -105,3 +110,4 @@ struct WelcomeView: View {
         }
     }
 }
+

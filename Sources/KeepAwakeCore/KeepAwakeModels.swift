@@ -74,6 +74,44 @@ public enum BatteryGuardThreshold: Int, CaseIterable, Codable, Sendable, Identif
     }
 }
 
+public enum JigglerInterval: Int, CaseIterable, Codable, Sendable, Identifiable {
+    case seconds15 = 15
+    case seconds30 = 30
+    case seconds60 = 60
+    case minutes3 = 180
+    case minutes5 = 300
+
+    public var id: Int { rawValue }
+
+    public var label: String {
+        switch self {
+        case .seconds15: return "15s"
+        case .seconds30: return "30s"
+        case .seconds60: return "60s"
+        case .minutes3: return "3m"
+        case .minutes5: return "5m"
+        }
+    }
+
+    public var seconds: TimeInterval {
+        TimeInterval(rawValue)
+    }
+}
+
+public enum JigglerStyle: String, CaseIterable, Codable, Sendable, Identifiable {
+    case subtle
+    case zenPulse
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .subtle: return "Subtle (1px)"
+        case .zenPulse: return "Zen Pulse"
+        }
+    }
+}
+
 public struct BatterySnapshot: Sendable, Equatable {
     public let hasBattery: Bool
     public let percentage: Int?
@@ -147,3 +185,4 @@ public enum KeepAwakeFormatters {
         return "\(total)s"
     }
 }
+

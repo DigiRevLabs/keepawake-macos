@@ -23,7 +23,7 @@ struct KeepAwakeView: View {
             )
             .ignoresSafeArea()
 
-            VStack(spacing: 14) {
+            VStack(spacing: 13) {
                 headerBar
                     .padding(.top, isWindowMode ? 8 : 12)
 
@@ -33,6 +33,8 @@ struct KeepAwakeView: View {
 
                 sleepModeCard
 
+                mouseJigglerCard
+
                 batteryGuardCard
 
                 footerBar
@@ -40,11 +42,12 @@ struct KeepAwakeView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 14)
         }
-        .frame(width: 364)
+        .frame(width: 372)
         .background(AwakeTheme.background)
         .foregroundStyle(AwakeTheme.textPrimary)
         .animation(.snappy(duration: 0.22), value: controller.isAwake)
         .animation(.snappy(duration: 0.22), value: controller.sleepMode)
+        .animation(.snappy(duration: 0.22), value: controller.jigglerEnabled)
     }
 
     private var headerBar: some View {
@@ -312,6 +315,146 @@ struct KeepAwakeView: View {
         }
     }
 
+    private var mouseJigglerCard: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                HStack(spacing: 5) {
+                    Image(systemName: "cursorarrow.motionlines")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(controller.jigglerEnabled ? AwakeTheme.amber : AwakeTheme.textMuted)
+                    Text("MOUSE JIGGLER")
+                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                        .tracking(1.2)
+                        .foregroundStyle(AwakeTheme.textMuted)
+                    if controller.jigglerEnabled && controller.isAwake {
+                        Text("\(controller.jiggleCountSession) NUDGES")
+                            .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1.5)
+                            .background(AwakeTheme.amber.opacity(0.16))
+                            .foregroundStyle(AwakeTheme.amber)
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                    }
+                }
+                Spacer()
+                Toggle("", isOn: $controller.jigglerEnabled)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .tint(AwakeTheme.amber)
+            }
+
+            if controller.jigglerEnabled {
+                HStack(spacing: 5) {
+                    Text("Every:")
+                        .font(.system(size: 11))
+                        .foregroundStyle(AwakeTheme.textMuted)
+                    Spacer()
+                    ForEach(JigglerInterval.allCases) { interval in
+                        let selected = controller.jigglerInterval == interval
+                        Button {
+                            controller.jigglerInterval = interval
+                        } label: {
+                            Text(interval.label)
+                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(selected ? AwakeTheme.amber : AwakeTheme.background)
+                                .foregroundStyle(selected ? Color.black : AwakeTheme.textMuted)
+                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                HStack(spacing: 6) {
+                    ForEach(JigglerStyle.allCases) { style in
+                        let selected = controller.jigglerStyle == style
+                        Button {
+                            controller.jigglerStyle = style
+                        } label: {
+                            Text(style.label)
+                                .font(.system(size: 10, weight: .semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 5)
+                                .background(selected ? AwakeTheme.cyan.opacity(0.18) : AwakeTheme.background)
+                                .foregroundStyle(selected ? AwakeTheme.cyan : AwakeTheme.textMuted)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .stroke(selected ? AwakeTheme.cyan.opacity(0.45) : AwakeTheme.border, lineWidth: 1)
+                                )
+                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    Button {
+                        _ = controller.testJiggleNow()
+                    } label: {
+                        Text("Test")
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(AwakeTheme.surfaceElevated)
+                            .foregroundStyle(AwakeTheme.textPrimary)
+                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(AwakeTheme.border, lineWidth: 1))
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Send one subtle mouse nudge right now")
+                }
+
+                Toggle(isOn: $controller.jigglerOnlyWhenIdle) {
+                    Text("Only jiggle when idle (never interrupts typing)")
+                        .font(.system(size: 11))
+                        .foregroundStyle(AwakeTheme.textMuted)
+                }
+                .toggleStyle(.switch)
+                .controlSize(.small)
+
+                if !controller.jigglerHasPermission {
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 10))
+                            .foregroundStyle(AwakeTheme.amber)
+                        Text("Accessibility permission needed to nudge cursor")
+                            .font(.system(size: 10))
+                            .foregroundStyle(AwakeTheme.textMuted)
+                        Spacer()
+                        Button("Grant") {
+                            controller.requestJigglerPermission()
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 10, weight: .bold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(AwakeTheme.amber)
+                        .foregroundStyle(Color.black)
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                    }
+                    .padding(7)
+                    .background(AwakeTheme.amber.opacity(0.10))
+                    .overlay(RoundedRectangle(cornerRadius: 7).stroke(AwakeTheme.amber.opacity(0.35), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 7))
+                }
+            } else {
+                Text("Subtly nudges cursor on a timer while awake to keep presence active.")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(AwakeTheme.textMuted)
+            }
+        }
+        .padding(11)
+        .background(AwakeTheme.surface)
+        .overlay(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .stroke(controller.jigglerEnabled ? AwakeTheme.amber.opacity(0.35) : AwakeTheme.border, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+    }
+
     private var batteryGuardCard: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
@@ -387,3 +530,4 @@ struct KeepAwakeView: View {
         }
     }
 }
+

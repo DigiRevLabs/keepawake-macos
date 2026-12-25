@@ -49,7 +49,9 @@ struct KeepAwakeApp: App {
             )
         } label: {
             HStack(spacing: 3) {
-                Image(systemName: controller.isAwake ? "cup.and.saucer.fill" : "cup.and.saucer")
+                Image(systemName: controller.isAwake
+                    ? (controller.jigglerEnabled ? "cursorarrow.motionlines" : "cup.and.saucer.fill")
+                    : "cup.and.saucer")
                 if let compact = controller.menuBarStatusText {
                     Text(compact)
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
@@ -59,3 +61,4 @@ struct KeepAwakeApp: App {
         .menuBarExtraStyle(.window)
     }
 }
+

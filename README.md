@@ -6,9 +6,10 @@ A crisp, native macOS menu-bar sleep controller powered by Apple's `IOKit` power
 
 ## Features
 - **1-Click Menu-Bar Sleep Control:** Stay awake for `15m`, `30m`, `1h`, `3h`, or `Indefinitely` with `+15m` / `+1h` quick extend
+- **Built-In Smart Mouse Jiggler:** Optional cursor nudger every `15s`, `30s`, `60s`, `3m`, or `5m` in **Subtle (1px)** or **Zen Pulse** mode — with **Only When Idle** detection so it never interrupts typing or mouse clicks
 - **Two Assertion Modes:** **Keep Display On** (presentations & dashboards) or **Allow Display Dim** (overnight builds & downloads while saving screen battery)
-- **Smart Battery Guard:** Automatically releases the sleep assertion if your MacBook drops to `15%`, `20%`, or `30%` on battery — or immediately when unplugged from AC
-- **Native IOKit Power Management:** Uses `IOPMAssertionCreateWithName` / `IOPMAssertionRelease` directly — zero shell spawns, zero telemetry, sub-MB native Swift 6 binary
+- **Smart Battery Guard:** Automatically releases the sleep assertion (and stops jiggling) if your MacBook drops to `15%`, `20%`, or `30%` on battery — or immediately when unplugged from AC
+- **Native IOKit & CoreGraphics:** Uses `IOPMAssertionCreateWithName` and `CGEvent` directly — zero shell spawns, zero telemetry, sub-MB native Swift 6 binary
 
 ## Build & Run
 ```bash
@@ -21,3 +22,4 @@ open dist/KeepAwake.app
 
 ## License
 MIT License — Copyright (c) 2026 [DigiRevLabs](https://digirevlabs.com).
+

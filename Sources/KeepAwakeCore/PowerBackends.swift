@@ -1,3 +1,5 @@
+import ApplicationServices
+import CoreGraphics
 import Foundation
 import IOKit.ps
 import IOKit.pwr_mgt
@@ -9,6 +11,64 @@ public protocol PowerAssertionBackend: Sendable {
 
 public protocol BatteryStateProvider: Sendable {
     func readSnapshot() -> BatterySnapshot
+}
+
+public protocol MouseJigglerBackend: Sendable {
+    func hasPermission() -> Bool
+    func requestPermission()
+    func secondsSinceLastUserInput() -> TimeInterval
+    @discardableResult
+    func performJiggle(style: JigglerStyle) -> Bool
+}
+
+public struct CoreGraphicsMouseJigglerBackend: MouseJigglerBackend {
+    public init() {}
+
+    public func hasPermission() -> Bool {
+        CGPreflightPostEventAccess()
+    }
+
+    public func requestPermission() {
+        _ = CGRequestPostEventAccess()
+    }
+
+    public func secondsSinceLastUserInput() -> TimeInterval {
+        let mouseIdle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .mouseMoved)
+        let keyIdle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
+        let clickIdle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown)
+        let scrollIdle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .scrollWheel)
+        return min(mouseIdle, min(keyIdle, min(clickIdle, scrollIdle)))
+    }
+
+    @discardableResult
+    public func performJiggle(style: JigglerStyle) -> Bool {
+        guard let currentPos = CGEvent(source: nil)?.location else { return false }
+
+        let offsets: [(CGFloat, CGFloat)] = switch style {
+        case .subtle:
+            [(1, 0), (0, 0)]
+        case .zenPulse:
+            [(4, 0), (4, 3), (0, 3), (0, 0)]
+        }
+
+        let source = CGEventSource(stateID: .hidSystemState)
+        for (dx, dy) in offsets {
+            let target = CGPoint(x: currentPos.x + dx, y: currentPos.y + dy)
+            guard let ev = CGEvent(
+                mouseEventSource: source,
+                mouseType: .mouseMoved,
+                mouseCursorPosition: target,
+                mouseButton: .left
+            ) else {
+                return false
+            }
+            ev.post(tap: .cghidEventTap)
+            if style == .zenPulse {
+                usleep(18_000)
+            }
+        }
+        return true
+    }
 }
 
 public struct IOKitPowerAssertionBackend: PowerAssertionBackend {
@@ -79,3 +139,4 @@ public struct IOKitBatteryProvider: BatteryStateProvider {
         return .desktopAC
     }
 }
+

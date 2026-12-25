@@ -23,19 +23,80 @@ public final class KeepAwakeController {
     public private(set) var lastStopReason: AwakeStopReason? = nil
     public private(set) var activeSessionElapsed: TimeInterval = 0
 
+    // Smart Mouse Jiggler state
+    public var jigglerEnabled: Bool = false {
+        didSet {
+            if persistSettings {
+                UserDefaults.standard.set(jigglerEnabled, forKey: Self.jigglerEnabledKey)
+            }
+            refreshJigglerPermission()
+        }
+    }
+    public var jigglerInterval: JigglerInterval = .seconds60 {
+        didSet {
+            if persistSettings {
+                UserDefaults.standard.set(jigglerInterval.rawValue, forKey: Self.jigglerIntervalKey)
+            }
+        }
+    }
+    public var jigglerStyle: JigglerStyle = .subtle {
+        didSet {
+            if persistSettings {
+                UserDefaults.standard.set(jigglerStyle.rawValue, forKey: Self.jigglerStyleKey)
+            }
+        }
+    }
+    public var jigglerOnlyWhenIdle: Bool = true {
+        didSet {
+            if persistSettings {
+                UserDefaults.standard.set(jigglerOnlyWhenIdle, forKey: Self.jigglerIdleOnlyKey)
+            }
+        }
+    }
+    public private(set) var jigglerHasPermission: Bool = true
+    public private(set) var jiggleCountSession: Int = 0
+    public private(set) var lastJiggleAt: Date? = nil
+
     private let powerBackend: any PowerAssertionBackend
     private let batteryProvider: any BatteryStateProvider
+    private let jigglerBackend: any MouseJigglerBackend
+    private let persistSettings: Bool
     private var activeAssertionID: UInt32? = nil
     private var tickTimer: Timer?
+
+    private static let jigglerEnabledKey = "keepawake.jiggler.enabled"
+    private static let jigglerIntervalKey = "keepawake.jiggler.interval"
+    private static let jigglerStyleKey = "keepawake.jiggler.style"
+    private static let jigglerIdleOnlyKey = "keepawake.jiggler.onlyWhenIdle"
 
     public init(
         powerBackend: any PowerAssertionBackend = IOKitPowerAssertionBackend(),
         batteryProvider: any BatteryStateProvider = IOKitBatteryProvider(),
-        startTicker: Bool = true
+        jigglerBackend: any MouseJigglerBackend = CoreGraphicsMouseJigglerBackend(),
+        startTicker: Bool = true,
+        persistSettings: Bool = true
     ) {
         self.powerBackend = powerBackend
         self.batteryProvider = batteryProvider
+        self.jigglerBackend = jigglerBackend
+        self.persistSettings = persistSettings
         self.battery = batteryProvider.readSnapshot()
+        self.jigglerHasPermission = jigglerBackend.hasPermission()
+
+        if persistSettings {
+            self.jigglerEnabled = UserDefaults.standard.bool(forKey: Self.jigglerEnabledKey)
+            let savedInt = UserDefaults.standard.integer(forKey: Self.jigglerIntervalKey)
+            if let interval = JigglerInterval(rawValue: savedInt) {
+                self.jigglerInterval = interval
+            }
+            if let rawStyle = UserDefaults.standard.string(forKey: Self.jigglerStyleKey),
+               let style = JigglerStyle(rawValue: rawStyle) {
+                self.jigglerStyle = style
+            }
+            if UserDefaults.standard.object(forKey: Self.jigglerIdleOnlyKey) != nil {
+                self.jigglerOnlyWhenIdle = UserDefaults.standard.bool(forKey: Self.jigglerIdleOnlyKey)
+            }
+        }
 
         if startTicker {
             startBackgroundTicker()
@@ -94,7 +155,10 @@ public final class KeepAwakeController {
         isAwake = true
         startedAt = now
         activeSessionElapsed = 0
+        jiggleCountSession = 0
+        lastJiggleAt = nil
         lastStopReason = nil
+        refreshJigglerPermission()
 
         if let durationSeconds {
             endDate = now.addingTimeInterval(durationSeconds)
@@ -157,9 +221,52 @@ public final class KeepAwakeController {
             let rem = endDate.timeIntervalSince(now)
             if rem <= 0 {
                 deactivate(reason: .timerExpired)
+                return
             } else {
                 remainingSeconds = rem
             }
+        }
+
+        evaluateMouseJiggler(now: now)
+    }
+
+    public func refreshJigglerPermission() {
+        jigglerHasPermission = jigglerBackend.hasPermission()
+    }
+
+    public func requestJigglerPermission() {
+        jigglerBackend.requestPermission()
+        refreshJigglerPermission()
+    }
+
+    @discardableResult
+    public func testJiggleNow(now: Date = Date()) -> Bool {
+        refreshJigglerPermission()
+        let ok = jigglerBackend.performJiggle(style: jigglerStyle)
+        if ok {
+            jiggleCountSession += 1
+            lastJiggleAt = now
+        }
+        return ok
+    }
+
+    private func evaluateMouseJiggler(now: Date) {
+        guard isAwake, jigglerEnabled else { return }
+
+        let anchor = lastJiggleAt ?? startedAt ?? now
+        let elapsedSinceAnchor = now.timeIntervalSince(anchor)
+        guard elapsedSinceAnchor >= jigglerInterval.seconds else { return }
+
+        if jigglerOnlyWhenIdle {
+            let userIdle = jigglerBackend.secondsSinceLastUserInput()
+            // Never fight the user if they moved mouse or typed recently
+            guard userIdle >= jigglerInterval.seconds else { return }
+        }
+
+        refreshJigglerPermission()
+        if jigglerBackend.performJiggle(style: jigglerStyle) {
+            jiggleCountSession += 1
+            lastJiggleAt = now
         }
     }
 
@@ -208,3 +315,4 @@ public final class KeepAwakeController {
         }
     }
 }
+

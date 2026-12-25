@@ -6,3 +6,4 @@ KeepAwake uses native macOS `IOKit` power management assertions locally with zer
 
 ## Reporting a Vulnerability
 If you discover a security issue in any DigiRevLabs open-source project, please report it responsibly via email at **hello@digirevlabs.com** instead of opening a public issue. We will respond promptly and coordinate a fix.
+

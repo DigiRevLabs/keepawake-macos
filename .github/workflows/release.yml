@@ -32,3 +32,4 @@ jobs:
           files: |
             dist/KeepAwake-*-macos.zip
             dist/KeepAwake-*-macos.zip.sha256
+
