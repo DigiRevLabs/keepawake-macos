@@ -41,11 +41,8 @@ struct WindowConfigurator: NSViewRepresentable {
 }
 
 @MainActor
-@Observable
-final class LaunchAtLoginManager {
-    var isEnabled: Bool {
-        SMAppService.mainApp.status == .enabled
-    }
+final class LaunchAtLoginManager: ObservableObject {
+    @Published private(set) var isEnabled: Bool = SMAppService.mainApp.status == .enabled
 
     func toggle() {
         do {
@@ -57,6 +54,7 @@ final class LaunchAtLoginManager {
         } catch {
             // Ignored when running outside signed bundle
         }
+        isEnabled = SMAppService.mainApp.status == .enabled
     }
 }
 

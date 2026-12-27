@@ -6,8 +6,8 @@ import SwiftUI
 struct KeepAwakeApp: App {
     @Environment(\.openWindow) private var openWindow
     @AppStorage("keepawake.hasSeenWelcome") private var hasSeenWelcome = false
-    @State private var controller = KeepAwakeController()
-    @State private var launchAtLogin = LaunchAtLoginManager()
+    @StateObject private var controller = KeepAwakeController()
+    @StateObject private var launchAtLogin = LaunchAtLoginManager()
     @State private var isFloating = false
 
     var body: some Scene {
@@ -22,7 +22,7 @@ struct KeepAwakeApp: App {
                     )
                 } else {
                     WelcomeView {
-                        withAnimation(.snappy(duration: 0.25)) {
+                        withAnimation(.easeOut(duration: 0.25)) {
                             hasSeenWelcome = true
                         }
                     }

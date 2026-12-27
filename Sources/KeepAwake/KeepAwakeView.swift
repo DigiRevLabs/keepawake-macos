@@ -3,8 +3,8 @@ import KeepAwakeCore
 import SwiftUI
 
 struct KeepAwakeView: View {
-    @Bindable var controller: KeepAwakeController
-    let launchAtLogin: LaunchAtLoginManager
+    @ObservedObject var controller: KeepAwakeController
+    @ObservedObject var launchAtLogin: LaunchAtLoginManager
     let isWindowMode: Bool
     var isFloating: Binding<Bool>? = nil
     var onOpenMainWindow: (() -> Void)? = nil
@@ -45,9 +45,9 @@ struct KeepAwakeView: View {
         .frame(width: 372)
         .background(AwakeTheme.background)
         .foregroundStyle(AwakeTheme.textPrimary)
-        .animation(.snappy(duration: 0.22), value: controller.isAwake)
-        .animation(.snappy(duration: 0.22), value: controller.sleepMode)
-        .animation(.snappy(duration: 0.22), value: controller.jigglerEnabled)
+        .animation(.easeOut(duration: 0.22), value: controller.isAwake)
+        .animation(.easeOut(duration: 0.22), value: controller.sleepMode)
+        .animation(.easeOut(duration: 0.22), value: controller.jigglerEnabled)
     }
 
     private var headerBar: some View {

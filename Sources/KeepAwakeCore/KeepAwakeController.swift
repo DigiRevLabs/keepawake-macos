@@ -1,30 +1,29 @@
+import Combine
 import Foundation
-import Observation
 
 @MainActor
-@Observable
-public final class KeepAwakeController {
-    public private(set) var isAwake: Bool = false
-    public private(set) var activePreset: AwakeDurationPreset = .hour1
-    public var sleepMode: SleepPreventionMode = .displayAndSystem {
+public final class KeepAwakeController: ObservableObject {
+    @Published public private(set) var isAwake: Bool = false
+    @Published public private(set) var activePreset: AwakeDurationPreset = .hour1
+    @Published public var sleepMode: SleepPreventionMode = .displayAndSystem {
         didSet {
             if isAwake && oldValue != sleepMode {
                 reacquireAssertion()
             }
         }
     }
-    public var batteryGuard: BatteryGuardThreshold = .percent20
-    public var onlyWhilePluggedIn: Bool = false
-    public var customMinutes: Int = 45
-    public private(set) var startedAt: Date? = nil
-    public private(set) var endDate: Date? = nil
-    public private(set) var remainingSeconds: TimeInterval? = nil
-    public private(set) var battery: BatterySnapshot = .desktopAC
-    public private(set) var lastStopReason: AwakeStopReason? = nil
-    public private(set) var activeSessionElapsed: TimeInterval = 0
+    @Published public var batteryGuard: BatteryGuardThreshold = .percent20
+    @Published public var onlyWhilePluggedIn: Bool = false
+    @Published public var customMinutes: Int = 45
+    @Published public private(set) var startedAt: Date? = nil
+    @Published public private(set) var endDate: Date? = nil
+    @Published public private(set) var remainingSeconds: TimeInterval? = nil
+    @Published public private(set) var battery: BatterySnapshot = .desktopAC
+    @Published public private(set) var lastStopReason: AwakeStopReason? = nil
+    @Published public private(set) var activeSessionElapsed: TimeInterval = 0
 
     // Smart Mouse Jiggler state
-    public var jigglerEnabled: Bool = false {
+    @Published public var jigglerEnabled: Bool = false {
         didSet {
             if persistSettings {
                 UserDefaults.standard.set(jigglerEnabled, forKey: Self.jigglerEnabledKey)
@@ -32,30 +31,30 @@ public final class KeepAwakeController {
             refreshJigglerPermission()
         }
     }
-    public var jigglerInterval: JigglerInterval = .seconds60 {
+    @Published public var jigglerInterval: JigglerInterval = .seconds60 {
         didSet {
             if persistSettings {
                 UserDefaults.standard.set(jigglerInterval.rawValue, forKey: Self.jigglerIntervalKey)
             }
         }
     }
-    public var jigglerStyle: JigglerStyle = .subtle {
+    @Published public var jigglerStyle: JigglerStyle = .subtle {
         didSet {
             if persistSettings {
                 UserDefaults.standard.set(jigglerStyle.rawValue, forKey: Self.jigglerStyleKey)
             }
         }
     }
-    public var jigglerOnlyWhenIdle: Bool = true {
+    @Published public var jigglerOnlyWhenIdle: Bool = true {
         didSet {
             if persistSettings {
                 UserDefaults.standard.set(jigglerOnlyWhenIdle, forKey: Self.jigglerIdleOnlyKey)
             }
         }
     }
-    public private(set) var jigglerHasPermission: Bool = true
-    public private(set) var jiggleCountSession: Int = 0
-    public private(set) var lastJiggleAt: Date? = nil
+    @Published public private(set) var jigglerHasPermission: Bool = true
+    @Published public private(set) var jiggleCountSession: Int = 0
+    @Published public private(set) var lastJiggleAt: Date? = nil
 
     private let powerBackend: any PowerAssertionBackend
     private let batteryProvider: any BatteryStateProvider

@@ -11,14 +11,19 @@ A crisp, native macOS menu-bar sleep controller powered by Apple's `IOKit` power
 - **Smart Battery Guard:** Automatically releases the sleep assertion (and stops jiggling) if your MacBook drops to `15%`, `20%`, or `30%` on battery — or immediately when unplugged from AC
 - **Native IOKit & CoreGraphics:** Uses `IOPMAssertionCreateWithName` and `CGEvent` directly — zero shell spawns, zero telemetry, sub-MB native Swift 6 binary
 
+## Compatibility
+- **macOS 13.0 Ventura or later** — Universal Binary (**Apple Silicon & Intel Macs**)
+
 ## Build & Run
 ```bash
 git clone https://github.com/DigiRevLabs/keepawake-macos.git
 cd keepawake-macos
 swift test
-bash scripts/bundle-app.sh 0.1.0
+bash scripts/bundle-app.sh 0.1.1
 open dist/KeepAwake.app
 ```
+
+> **Gatekeeper note for unsigned GitHub builds:** After moving `KeepAwake.app` into `/Applications`, run `xattr -cr /Applications/KeepAwake.app` once.
 
 ## License
 MIT License — Copyright (c) 2026 [DigiRevLabs](https://digirevlabs.com).
