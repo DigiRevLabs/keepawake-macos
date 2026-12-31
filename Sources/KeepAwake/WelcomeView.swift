@@ -5,25 +5,20 @@ struct WelcomeView: View {
 
     var body: some View {
         ZStack {
-            RadialGradient(
-                colors: [AwakeTheme.amber.opacity(0.20), Color.clear],
-                center: .top,
-                startRadius: 10,
-                endRadius: 250
-            )
-            .ignoresSafeArea()
-
             VStack(spacing: 18) {
                 ZStack {
-                    Circle()
-                        .fill(AwakeTheme.amber.opacity(0.15))
-                        .frame(width: 64, height: 64)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(AwakeTheme.surface)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(AwakeTheme.border, lineWidth: 1)
+                        )
+                        .frame(width: 56, height: 56)
                     Image(systemName: "cup.and.saucer.fill")
-                        .font(.system(size: 27, weight: .bold))
+                        .font(.system(size: 24, weight: .semibold))
                         .foregroundStyle(AwakeTheme.amber)
-                        .shadow(color: AwakeTheme.amber.opacity(0.6), radius: 8)
                 }
-                .padding(.top, 6)
+                .padding(.top, 8)
 
                 VStack(spacing: 6) {
                     Text("Welcome to KeepAwake")
@@ -72,11 +67,10 @@ struct WelcomeView: View {
                             .font(.system(size: 12, weight: .bold))
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 38)
-                    .background(AwakeTheme.amber)
-                    .foregroundStyle(Color.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .shadow(color: AwakeTheme.amber.opacity(0.32), radius: 10, y: 3)
+                    .frame(height: 36)
+                    .background(AwakeTheme.textPrimary)
+                    .foregroundStyle(AwakeTheme.background)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.return, modifiers: [])

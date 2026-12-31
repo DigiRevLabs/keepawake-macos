@@ -15,14 +15,6 @@ struct KeepAwakeView: View {
 
     var body: some View {
         ZStack {
-            RadialGradient(
-                colors: [accent.opacity(controller.isAwake ? 0.22 : 0.08), Color.clear],
-                center: .top,
-                startRadius: 8,
-                endRadius: 240
-            )
-            .ignoresSafeArea()
-
             VStack(spacing: 13) {
                 headerBar
                     .padding(.top, isWindowMode ? 8 : 12)
